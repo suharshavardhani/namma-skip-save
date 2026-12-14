@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Namma Skip & Save | Bangalore Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for celebratory micro-interactions -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        espresso: {
+                            950: '#1A0F0A',
+                            900: '#2C1A12',
+                            800: '#3E251A',
+                            700: '#5C3828',
+                            100: '#F5ECE6',
+                            50: '#FAF6F3',
+                        },
+                        turmeric: {
+                            500: '#EAB308',
+                            600: '#D97706',
+                            100: '#FEF3C7',
+                            50: '#FFFBEB',
+                        },
+                        emerald: {
+                            600: '#059669',
+                            500: '#10B981',
+                            100: '#D1FAE5',
+                            50: '#ECFDF5',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF6F3;
+            color: #2C1A12;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(44, 26, 18, 0.06), 0 2px 6px -1px rgba(44, 26, 18, 0.04);
+        }
+        .preset-btn {
+            transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .preset-btn:active {
+            transform: scale(0.96);
+        }
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translateY(16px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-toast {
+            animation: slideUpFade 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Custom scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF6F3;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6C7BD;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <!-- Top Header -->
+    <header class="bg-espresso-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-turmeric-500 flex items-center justify-center text-espresso-950 font-bold text-lg shadow-inner">
+                    ☕
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-lg leading-tight tracking-tight">Namma Skip & Save</h1>
+                    <p class="text-[11px] text-espresso-100/80 font-medium tracking-wide uppercase">Bengaluru Cost & Calorie Tracker</p>
+                </div>
+            </div>
+            <button onclick="openResetModal()" class="text-xs font-medium bg-espresso-800 hover:bg-espresso-700 text-espresso-100 px-3 py-1.5 rounded-lg border border-espresso-700 transition">
+                Reset Today
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 pt-5 space-y-6">
+
+        <!-- Instant Feedback Banner / Toast Area -->
+        <div id="feedbackBanner" class="hidden bg-emerald-600 text-white rounded-2xl p-4 shadow-lg border border-emerald-500 animate-toast">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl shrink-0" id="bannerEmoji">🎉</div>
+                    <div>
+                        <p class="font-display font-bold text-base leading-snug" id="bannerHeadline">Skipped Filter Coffee!</p>
+                        <p class="text-xs text-emerald-50 mt-0.5" id="bannerSubtext">You saved ₹40 and 90 kcal today. Keep the streak going!</p>
+                    </div>
+                </div>
+                <button onclick="hideBanner()" class="text-white/70 hover:text-white p-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Hero Dashboard & Projections Card -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-espresso-100">
+            <!-- Today's Tally -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-espresso-100">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-espresso-700 bg-espresso-50 px-2.5 py-1 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Today's Total Saved
+                    </span>
+                    <div class="mt-2 flex items-baseline gap-4">
+                        <div>
+                            <span class="font-display font-extrabold text-3xl sm:text-4xl text-emerald-600" id="todayMoney">₹0</span>
+                            <span class="text-xs text-espresso-700 font-medium block sm:inline sm:ml-1">in pocket</span>
+                        </div>
+                        <div class="h-7 w-px bg-espresso-100"></div>
+                        <div>
+                            <span class="font-display font-extrabold text-2xl sm:text-3xl text-turmeric-600" id="todayCalories">0</span>
+                            <span class="text-xs text-espresso-700 font-medium">kcal saved</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Projection Basis Toggle -->
+                <div class="bg-espresso-50 p-1 rounded-xl inline-flex self-start sm:self-center border border-espresso-100">
+                    <button id="modePaceBtn" onclick="setProjectionMode('pace')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm">
+                        At Today's Pace
+                    </button>
+                    <button id="modeLastBtn" onclick="setProjectionMode('last')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-900">
+                        Last Skipped Daily
+                    </button>
+                </div>
+            </div>
+
+            <!-- Projection Grid (1 Month, 1 Year, 10 Years) -->
+            <div class="pt-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 class="font-display font-bold text-sm text-espresso-900 flex items-center gap-1.5">
+                        <span>📈 Wealth & Health Trajectory</span>
+                        <span id="projectionContextLabel" class="text-xs font-normal text-espresso-700">(Based on ₹0/day)</span>
+                    </h2>
+
+                    <!-- Simple vs 12% Nifty 50 SIP Toggle -->
+                    <div class="flex items-center gap-2 bg-turmeric-50 px-2.5 py-1 rounded-lg border border-turmeric-100">
+                        <span class="text-[11px] font-semibold text-espresso-800">10-Yr Mode:</span>
+                        <button id="sipToggleBtn" onclick="toggleSipMode()" class="text-[11px] font-bold text-turmeric-600 underline decoration-dotted underline-offset-2 hover:text-espresso-900">
+                            12% Nifty 50 SIP ✨
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <!-- 1 Month -->
+                    <div class="bg-espresso-50/70 rounded-2xl p-4 border border-espresso-100">
+                        <div class="flex items-center justify-between text-xs font-semibold text-espresso-700 mb-1">
+                            <span>1 MONTH (30d)</span>
+                            <span>🗓️</span>
+                        </div>
+                        <div class="font-display font-extrabold text-xl text-espresso-900" id="projMonthMoney">₹0</div>
+                        <div class="text-xs font-medium text-turmeric-600 mt-0.5" id="projMonthCal">0 kcal saved</div>
+                    </div>
+
+                    <!-- 1 Year -->
+                    <div class="bg-espresso-50/70 rounded-2xl p-4 border border-espresso-100">
+                        <div class="flex items-center justify-between text-xs font-semibold text-espresso-700 mb-1">
+                            <span>1 YEAR (365d)</span>
+                            <span>🚀</span>
+                        </div>
+                        <div class="font-display font-extrabold text-xl text-emerald-600" id="projYearMoney">₹0</div>
+                        <div class="text-xs font-medium text-turmeric-600 mt-0.5" id="projYearCal">0 kcal saved</div>
+                    </div>
+
+                    <!-- 10 Years -->
+                    <div class="bg-gradient-to-br from-espresso-900 to-espresso-800 text-white rounded-2xl p-4 shadow-md relative overflow-hidden">
+                        <div class="flex items-center justify-between text-xs font-semibold text-turmeric-500 mb-1">
+                            <span id="tenYearTitle">10 YRS (12% SIP)</span>
+                            <span>💎</span>
+                        </div>
+                        <div class="font-display font-extrabold text-xl sm:text-2xl text-white" id="projTenYearMoney">₹0</div>
+                        <div class="text-xs font-medium text-espresso-100/80 mt-0.5" id="projTenYearCal">0 kcal saved</div>
+                    </div>
+                </div>
+
+                <!-- Real-World Bangalore Milestones -->
+                <div id="milestonesBox" class="mt-4 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 flex flex-wrap items-center gap-y-2 gap-x-4 text-xs text-espresso-800">
+                    <span class="font-bold text-emerald-700 flex items-center gap-1">🏆 1-Year Impact:</span>
+                    <span id="milestoneFat">0.0 kg body fat avoided</span>
+                    <span class="text-espresso-300">•</span>
+                    <span id="milestoneMetro">0 months of Namma Metro pass (₹1,500/mo)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Presets Grid Section -->
+        <section>
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="font-display font-bold text-lg text-espresso-900">Tap What You Skipped Today</h2>
+                    <p class="text-xs text-espresso-700">1-tap to log Bangalore daily temptations</p>
+                </div>
+                <button onclick="openCustomModal()" class="inline-flex items-center gap-1.5 bg-turmeric-500 hover:bg-turmeric-600 text-espresso-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                    <span>+ Custom Skip</span>
+                </button>
+            </div>
+
+            <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Today's Log & History Section -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-espresso-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <h2 class="font-display font-bold text-base text-espresso-900">Today's Skip Log</h2>
+                    <span id="logCountBadge" class="bg-espresso-100 text-espresso-900 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <span class="text-xs text-espresso-700" id="todayDateLabel"></span>
+            </div>
+
+            <div id="logContainer" class="space-y-2.5">
+                <!-- Empty state or log items -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Skip Modal -->
+    <div id="customModal" class="fixed inset-0 bg-espresso-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-espresso-100 animate-toast">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-lg text-espresso-900">Add Custom Skip</h3>
+                <button onclick="closeCustomModal()" class="text-espresso-700 hover:text-espresso-900 p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="customSkipForm" onsubmit="handleCustomSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-espresso-800 uppercase tracking-wide mb-1">Item Name</label>
+                    <input type="text" id="customName" required placeholder="e.g., Corner House DBC, Momos" class="w-full px-3.5 py-2.5 rounded-xl border border-espresso-200 focus:outline-none focus:ring-2 focus:ring-turmeric-500 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-espresso-800 uppercase tracking-wide mb-1">Price Saved (₹)</label>
+                        <input type="number" id="customPrice" required min="1" max="100000" placeholder="280" class="w-full px-3.5 py-2.5 rounded-xl border border-espresso-200 focus:outline-none focus:ring-2 focus:ring-turmeric-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-espresso-800 uppercase tracking-wide mb-1">Calories Saved (kcal)</label>
+                        <input type="number" id="customCalories" required min="0" max="10000" placeholder="520" class="w-full px-3.5 py-2.5 rounded-xl border border-espresso-200 focus:outline-none focus:ring-2 focus:ring-turmeric-500 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-espresso-800 uppercase tracking-wide mb-1">Pick an Emoji</label>
+                    <div class="flex gap-2 flex-wrap" id="emojiPicker">
+                        <button type="button" onclick="selectEmoji(this, '🍨')" class="emoji-opt w-10 h-10 rounded-xl border-2 border-turmeric-500 bg-turmeric-50 text-lg flex items-center justify-center">🍨</button>
+                        <button type="button" onclick="selectEmoji(this, '🍕')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🍕</button>
+                        <button type="button" onclick="selectEmoji(this, '🥟')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🥟</button>
+                        <button type="button" onclick="selectEmoji(this, '🧋')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🧋</button>
+                        <button type="button" onclick="selectEmoji(this, '🚕')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🚕</button>
+                        <button type="button" onclick="selectEmoji(this, '🛍️')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🛍️</button>
+                        <button type="button" onclick="selectEmoji(this, '🍰')" class="emoji-opt w-10 h-10 rounded-xl border border-espresso-200 text-lg flex items-center justify-center">🍰</button>
+                    </div>
+                    <input type="hidden" id="customEmoji" value="🍨">
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="savePresetCheck" checked class="w-4 h-4 accent-espresso-900 rounded">
+                    <label for="savePresetCheck" class="text-xs font-medium text-espresso-800">Save to my quick-tap presets grid</label>
+                </div>
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="closeCustomModal()" class="flex-1 py-2.5 rounded-xl border border-espresso-200 text-sm font-semibold text-espresso-800 hover:bg-espresso-50">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-bold hover:bg-espresso-800 shadow-md">Log Skip Now</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Preset Modal -->
+    <div id="editPresetModal" class="fixed inset-0 bg-espresso-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-espresso-100 animate-toast">
+            <h3 class="font-display font-bold text-lg text-espresso-900 mb-1" id="editModalTitle">Customize Price & Calories</h3>
+            <p class="text-xs text-espresso-700 mb-4">Adjust to match your usual Bangalore spot.</p>
+            <form id="editPresetForm" onsubmit="handleEditPresetSubmit(event)" class="space-y-4">
+                <input type="hidden" id="editPresetId">
+                <div>
+                    <label class="block text-xs font-bold text-espresso-800 uppercase mb-1">Price (₹)</label>
+                    <input type="number" id="editPresetPrice" required min="1" class="w-full px-3.5 py-2.5 rounded-xl border border-espresso-200 text-sm focus:ring-2 focus:ring-turmeric-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-espresso-800 uppercase mb-1">Calories (kcal)</label>
+                    <input type="number" id="editPresetCalories" required min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-espresso-200 text-sm focus:ring-2 focus:ring-turmeric-500 focus:outline-none">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-espresso-200 text-sm font-semibold">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-turmeric-500 text-espresso-950 text-sm font-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Reset Modal (No browser confirm()) -->
+    <div id="resetModal" class="fixed inset-0 bg-espresso-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-espresso-100 text-center animate-toast">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 text-xl">🗑️</div>
+            <h3 class="font-display font-bold text-lg text-espresso-900">Reset Today's Log?</h3>
+            <p class="text-xs text-espresso-700 mt-1 mb-5">This will clear all items logged for today. Your custom presets will stay safe.</p>
+            <div class="flex gap-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-espresso-200 text-sm font-semibold text-espresso-800">Keep Logs</button>
+                <button onclick="confirmResetToday()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700">Yes, Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default Bangalore Cost-of-Living Presets
+        const DEFAULT_PRESETS = [
+            { id: 'dosa', name: 'Masala Dosa', subtitle: 'Darshini / Cafe', price: 120, calories: 380, emoji: '🥞' },
+            { id: 'coffee', name: 'Filter Coffee', subtitle: 'Kaapi Break', price: 40, calories: 90, emoji: '☕' },
+            { id: 'biryani', name: 'Chicken Biryani', subtitle: 'Delivery / Dine-in', price: 350, calories: 750, emoji: '🍛' },
+            { id: 'movie', name: 'Movie + Popcorn', subtitle: 'PVR / INOX', price: 550, calories: 600, emoji: '🍿' },
+            { id: 'beer', name: 'Craft Beer / Pub', subtitle: 'Indiranagar / Koramangala', price: 600, calories: 300, emoji: '🍺' },
+            { id: 'boba', name: 'Iced Latte / Boba', subtitle: 'Specialty Cafe', price: 250, calories: 280, emoji: '🧋' },
+            { id: 'swiggy', name: 'Late-Night Craving', subtitle: 'Swiggy / Zomato', price: 300, calories: 650, emoji: '🛵' },
+            { id: 'auto', name: 'Auto / Cab Ride', subtitle: 'Walked Instead', price: 100, calories: 120, emoji: '🚶', isFitness: true }
+        ];
+
+        // App State
+        let state = {
+            presets: [],
+            logs: [],
+            projectionMode: 'pace', // 'pace' (today's total) or 'last' (most recently skipped item)
+            useSipCompounding: true, // true = 12% annual Nifty 50 SIP, false = 0% simple cash
+            lastDate: new Date().toDateString()
+        };
+
+        // Initialize App
+        function initApp() {
+            const savedState = localStorage.getItem('nammaSkipSave_v1');
+            const todayStr = new Date().toDateString();
+
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    state.presets = parsed.presets && parsed.presets.length ? parsed.presets : [...DEFAULT_PRESETS];
+                    state.projectionMode = parsed.projectionMode || 'pace';
+                    state.useSipCompounding = parsed.useSipCompounding !== undefined ? parsed.useSipCompounding : true;
+
+                    // Check if it's a new calendar day; reset today's logs automatically if date changed
+                    if (parsed.lastDate === todayStr) {
+                        state.logs = parsed.logs || [];
+                    } else {
+                        state.logs = [];
+                    }
+                    state.lastDate = todayStr;
+                } catch (e) {
+                    state.presets = [...DEFAULT_PRESETS];
+                    state.logs = [];
+                }
+            } else {
+                state.presets = [...DEFAULT_PRESETS];
+            }
+
+            document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('en-IN', {
+                weekday: 'short', day: 'numeric', month: 'short'
+            });
+
+            saveState();
+            renderPresets();
+            updateDashboard();
+        }
+
+        function saveState() {
+            localStorage.setItem('nammaSkipSave_v1', JSON.stringify(state));
+        }
+
+        // Format Indian Rupee cleanly
+        function formatINR(amount) {
+            return '₹' + Math.round(amount).toLocaleString('en-IN');
+        }
+
+        // Render Presets Grid
+        function renderPresets() {
+            const grid = document.getElementById('presetsGrid');
+            grid.innerHTML = '';
+
+            state.presets.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'preset-btn relative bg-white rounded-2xl p-3.5 card-shadow border border-espresso-100 hover:border-turmeric-500 cursor-pointer flex flex-col justify-between group select-none';
+                card.onclick = (e) => {
+                    // Prevent logging if user clicked edit icon
+                    if (e.target.closest('.edit-trigger')) return;
+                    logSkip(item);
+                };
+
+                const calLabel = item.isFitness ? `+${item.calories} kcal burned` : `${item.calories} kcal`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between">
+                        <span class="text-2xl sm:text-3xl">${item.emoji}</span>
+                        <button type="button" onclick="openEditModal('${item.id}')" title="Edit price/calories" class="edit-trigger text-espresso-400 hover:text-espresso-900 p-1 rounded-lg hover:bg-espresso-50 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        </button>
+                    </div>
+                    <div class="mt-2.5">
+                        <h3 class="font-display font-bold text-sm text-espresso-900 leading-tight">${item.name}</h3>
+                        <p class="text-[11px] text-espresso-700 truncate">${item.subtitle || 'Custom Skip'}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-espresso-50 flex items-center justify-between">
+                        <span class="font-bold text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">₹${item.price}</span>
+                        <span class="text-[11px] font-medium text-turmeric-600">${calLabel}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Log a Skipped Item
+        function logSkip(item) {
+            const entry = {
+                uid: Date.now() + Math.random().toString(36).substring(2, 6),
+                name: item.name,
+                price: Number(item.price),
+                calories: Number(item.calories),
+                emoji: item.emoji,
+                timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            state.logs.unshift(entry);
+            saveState();
+            updateDashboard();
+            showFeedbackBanner(entry);
+
+            // Subtle celebratory confetti burst
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 28,
+                    spread: 55,
+                    origin: { y: 0.75 },
+                    colors: ['#10B981', '#EAB308', '#2C1A12']
+                });
+            }
+        }
+
+        // Show Instant Feedback Banner
+        function showFeedbackBanner(entry) {
+            const banner = document.getElementById('feedbackBanner');
+            const totalMoney = state.logs.reduce((acc, i) => acc + i.price, 0);
+            const totalCal = state.logs.reduce((acc, i) => acc + i.calories, 0);
+
+            document.getElementById('bannerEmoji').textContent = entry.emoji;
+            document.getElementById('bannerHeadline').textContent = `Skipped ${entry.name}! (+${formatINR(entry.price)})`;
+            document.getElementById('bannerSubtext').textContent = `You've saved ${formatINR(totalMoney)} and ${totalCal.toLocaleString('en-IN')} kcal today. Check your 10-year projection below!`;
+
+            banner.classList.remove('hidden');
+        }
+
+        function hideBanner() {
+            document.getElementById('feedbackBanner').classList.add('hidden');
+        }
+
+        // Delete Single Log Entry
+        function deleteLogEntry(uid) {
+            state.logs = state.logs.filter(item => item.uid !== uid);
+            saveState();
+            updateDashboard();
+        }
+
+        // Toggle Projection Basis ('pace' vs 'last')
+        function setProjectionMode(mode) {
+            state.projectionMode = mode;
+            saveState();
+            updateDashboard();
+        }
+
+        // Toggle 10-Year Compounding (12% Nifty 50 SIP vs Simple Cash)
+        function toggleSipMode() {
+            state.useSipCompounding = !state.useSipCompounding;
+            saveState();
+            updateDashboard();
+        }
+
+        // Calculate Compounded Future Value (Monthly SIP Formula)
+        // P = Monthly Investment (dailyRate * 30.4167)
+        // r = 12% annual = 1% monthly (0.01), n = 120 months
+        function calculate10YearWealth(dailyRate) {
+            if (dailyRate <= 0) return 0;
+            if (!state.useSipCompounding) {
+                return dailyRate * 3650; // 10 years simple cash
+            }
+            const monthlyInvestment = dailyRate * (365 / 12);
+            const monthlyRate = 0.12 / 12; // 1% per month (12% p.a.)
+            const months = 120;
+            // Future Value of Annuity Due / Ordinary Annuity
+            const fv = monthlyInvestment * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) * (1 + monthlyRate);
+            return fv;
+        }
+
+        // Update Dashboard Numbers & Log List
+        function updateDashboard() {
+            const totalMoney = state.logs.reduce((sum, item) => sum + item.price, 0);
+            const totalCal = state.logs.reduce((sum, item) => sum + item.calories, 0);
+
+            // Update Today's Header Tally
+            document.getElementById('todayMoney').textContent = formatINR(totalMoney);
+            document.getElementById('todayCalories').textContent = totalCal.toLocaleString('en-IN');
+
+            // Update Toggle Button Styles
+            const paceBtn = document.getElementById('modePaceBtn');
+            const lastBtn = document.getElementById('modeLastBtn');
+            if (state.projectionMode === 'pace') {
+                paceBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm';
+                lastBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-900';
+            } else {
+                lastBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-espresso-900 text-white shadow-sm';
+                paceBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-espresso-700 hover:text-espresso-900';
+            }
+
+            // Determine Daily Rate for Projections
+            let dailyMoneyRate = totalMoney;
+            let dailyCalRate = totalCal;
+            let contextText = `(At today's pace: ${formatINR(totalMoney)}/day)`;
+
+            if (state.projectionMode === 'last') {
+                if (state.logs.length > 0) {
+                    const lastItem = state.logs[0];
+                    dailyMoneyRate = lastItem.price;
+                    dailyCalRate = lastItem.calories;
+                    contextText = `(Skipping 1 ${lastItem.name}/day: ${formatINR(dailyMoneyRate)}/day)`;
+                } else {
+                    dailyMoneyRate = 0;
+                    dailyCalRate = 0;
+                    contextText = `(Tap an item to project)`;
+                }
+            }
+
+            document.getElementById('projectionContextLabel').textContent = contextText;
+
+            // Update SIP Toggle Text
+            const sipToggleBtn = document.getElementById('sipToggleBtn');
+            const tenYearTitle = document.getElementById('tenYearTitle');
+            if (state.useSipCompounding) {
+                sipToggleBtn.textContent = '12% Nifty 50 SIP ✨';
+                tenYearTitle.textContent = '10 YRS (12% SIP)';
+            } else {
+                sipToggleBtn.textContent = 'Simple Cash Saved 💵';
+                tenYearTitle.textContent = '10 YRS (CASH)';
+            }
+
+            // Calculate Projections
+            const monthMoney = dailyMoneyRate * 30;
+            const monthCal = dailyCalRate * 30;
+
+            const yearMoney = dailyMoneyRate * 365;
+            const yearCal = dailyCalRate * 365;
+
+            const tenYearMoney = calculate10YearWealth(dailyMoneyRate);
+            const tenYearCal = dailyCalRate * 3650;
+
+            document.getElementById('projMonthMoney').textContent = formatINR(monthMoney);
+            document.getElementById('projMonthCal').textContent = `${monthCal.toLocaleString('en-IN')} kcal saved`;
+
+            document.getElementById('projYearMoney').textContent = formatINR(yearMoney);
+            document.getElementById('projYearCal').textContent = `${yearCal.toLocaleString('en-IN')} kcal saved`;
+
+            document.getElementById('projTenYearMoney').textContent = formatINR(tenYearMoney);
+            document.getElementById('projTenYearCal').textContent = `${tenYearCal.toLocaleString('en-IN')} kcal saved`;
+
+            // Real-World Milestones (7,700 kcal ≈ 1 kg of fat; ₹1,500 ≈ 1 month Namma Metro / Fiber Broadband)
+            const fatKg = (yearCal / 7700).toFixed(1);
+            const metroMonths = Math.floor(yearMoney / 1500);
+            document.getElementById('milestoneFat').textContent = `${fatKg} kg body fat avoided`;
+            document.getElementById('milestoneMetro').textContent = `Covers ${metroMonths} mo of Namma Metro / Wi-Fi`;
+
+            // Render Today's Log List
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logContainer');
+            const badge = document.getElementById('logCountBadge');
+            badge.textContent = state.logs.length;
+
+            if (state.logs.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-espresso-50/50 rounded-2xl border border-dashed border-espresso-200">
+                        <p class="text-2xl mb-1">🧘‍♂️</p>
+                        <p class="text-sm font-semibold text-espresso-900">No skips logged yet today</p>
+                        <p class="text-xs text-espresso-700 mt-0.5">Tap any Bangalore temptation above when you resist it!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.logs.map(item => `
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-espresso-50/60 border border-espresso-100 hover:bg-espresso-50 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${item.emoji}</span>
+                        <div>
+                            <p class="font-display font-bold text-sm text-espresso-900">${item.name}</p>
+                            <p class="text-[11px] text-espresso-700">${item.timestamp}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right">
+                            <span class="font-bold text-sm text-emerald-600 block">+${formatINR(item.price)}</span>
+                            <span class="text-[11px] font-medium text-turmeric-600">${item.calories} kcal</span>
+                        </div>
+                        <button onclick="deleteLogEntry('${item.uid}')" title="Undo skip" class="text-espresso-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Custom Modal Controls
+        function openCustomModal() {
+            document.getElementById('customModal').classList.remove('hidden');
+            document.getElementById('customName').focus();
+        }
+
+        function closeCustomModal() {
+            document.getElementById('customModal').classList.add('hidden');
+            document.getElementById('customSkipForm').reset();
+        }
+
+        function selectEmoji(btn, emoji) {
+            document.querySelectorAll('.emoji-opt').forEach(el => {
+                el.classList.remove('border-turmeric-500', 'bg-turmeric-50', 'border-2');
+                el.classList.add('border-espresso-200', 'border');
+            });
+            btn.classList.remove('border-espresso-200', 'border');
+            btn.classList.add('border-turmeric-500', 'bg-turmeric-50', 'border-2');
+            document.getElementById('customEmoji').value = emoji;
+        }
+
+        function handleCustomSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('customName').value.trim();
+            const price = Number(document.getElementById('customPrice').value);
+            const calories = Number(document.getElementById('customCalories').value);
+            const emoji = document.getElementById('customEmoji').value;
+            const savePreset = document.getElementById('savePresetCheck').checked;
+
+            const newItem = {
+                id: 'custom_' + Date.now(),
+                name,
+                subtitle: 'Custom Item',
+                price,
+                calories,
+                emoji
+            };
+
+            if (savePreset) {
+                state.presets.push(newItem);
+                renderPresets();
+            }
+
+            closeCustomModal();
+            logSkip(newItem);
+        }
+
+        // Edit Preset Modal Controls
+        function openEditModal(id) {
+            const preset = state.presets.find(p => p.id === id);
+            if (!preset) return;
+            document.getElementById('editPresetId').value = preset.id;
+            document.getElementById('editModalTitle').textContent = `Edit ${preset.emoji} ${preset.name}`;
+            document.getElementById('editPresetPrice').value = preset.price;
+            document.getElementById('editPresetCalories').value = preset.calories;
+            document.getElementById('editPresetModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editPresetModal').classList.add('hidden');
+        }
+
+        function handleEditPresetSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('editPresetId').value;
+            const price = Number(document.getElementById('editPresetPrice').value);
+            const calories = Number(document.getElementById('editPresetCalories').value);
+
+            const idx = state.presets.findIndex(p => p.id === id);
+            if (idx !== -1) {
+                state.presets[idx].price = price;
+                state.presets[idx].calories = calories;
+                saveState();
+                renderPresets();
+            }
+            closeEditModal();
+        }
+
+        // Reset Today Modal Controls
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function confirmResetToday() {
+            state.logs = [];
+            saveState();
+            hideBanner();
+            updateDashboard();
+            closeResetModal();
+        }
+
+        // Boot app
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
